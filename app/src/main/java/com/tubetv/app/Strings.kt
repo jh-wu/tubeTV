@@ -106,8 +106,9 @@ object Strings {
     val openInYouTube get() = t("用 YouTube 应用打开", "用 YouTube 應用程式開啟", "Open in the YouTube app", "YouTube アプリで開く", "YouTube 앱에서 열기")
 
     // Home sections
-    val nothingHalfWatched get() = t("还没有看到一半的视频", "還沒有看到一半的影片", "No unfinished videos yet", "途中まで見た動画はまだありません", "보다 만 동영상이 없습니다")
+    val nothingHalfWatched get() = t("还没有看过视频", "還沒有看過影片", "No videos watched yet", "まだ動画を見ていません", "아직 본 동영상이 없습니다")
     fun watchedTo(time: String) = t("看到 $time", "看到 $time", "Watched to $time", "$time まで視聴", "$time 까지 시청")
+    val watched get() = t("已看完", "已看完", "Watched", "視聴済み", "시청 완료")
     val favouritesHaveNoVideos get() = t("收藏的频道还没有视频", "收藏的頻道還沒有影片", "Your favourite channels have no videos yet", "お気に入りチャンネルにはまだ動画がありません", "즐겨찾는 채널에 아직 동영상이 없습니다")
     val refreshing get() = t("正在刷新…", "正在重新整理…", "Refreshing…", "更新中…", "새로고침 중…")
     val refresh get() = t("刷新", "重新整理", "Refresh", "更新", "새로고침")

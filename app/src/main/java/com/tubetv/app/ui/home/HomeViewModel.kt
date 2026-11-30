@@ -98,7 +98,7 @@ class HomeViewModel(
     }
 
     val continueWatching: StateFlow<List<WatchRecord>> =
-        history.recent(30).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        history.recent(CONTINUE_LIMIT).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Null until the database has answered, so the tabs don't flash "no favourites". */
     val favourites: StateFlow<List<ChannelSummary>?> =
@@ -372,6 +372,8 @@ class HomeViewModel(
 
     companion object {
         private const val KEY_TAB = "selected_tab_v4"
+        /** 继续观看 lists this many of the latest videos watched, finished ones included. */
+        private const val CONTINUE_LIMIT = 100
         private const val KEY_FEED = "selected_feed"
         private const val CONCURRENT_CHANNELS = 4
         /** 最新视频 asks this many channels at once; the one-off check of browsed channels, [CONCURRENT_CHANNELS]. */

@@ -57,6 +57,14 @@ class TubeTvApp : Application() {
         }
     }
 
+    /**
+     * Saves where the viewer is in a video. Runs here rather than in the player's own scope, which is
+     * cancelled as soon as the player closes and would drop the save made on the way out.
+     */
+    fun saveWatch(record: com.tubetv.app.data.library.WatchRecord) {
+        scope.launch { history.upsert(record) }
+    }
+
     override fun onCreate() {
         super.onCreate()
         Strings.language = UiLanguage.of(languageLocale(titleLanguage))

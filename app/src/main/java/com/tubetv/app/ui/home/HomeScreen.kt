@@ -237,7 +237,7 @@ private fun HomeFeeds(vm: HomeViewModel, onOpenVideo: (String) -> Unit, tabFocus
 
 @Composable
 private fun ContinueWatching(vm: HomeViewModel, onResume: (WatchRecord) -> Unit) {
-    val recent = vm.continueWatching.collectAsState().value.filterNot { it.isFinished }
+    val recent = vm.continueWatching.collectAsState().value
     if (recent.isEmpty()) {
         Message(Strings.nothingHalfWatched)
         return
@@ -253,7 +253,7 @@ private fun ContinueWatching(vm: HomeViewModel, onResume: (WatchRecord) -> Unit)
                 r.toSummary(),
                 onClick = { onResume(r) },
                 progress = r.progress,
-                subtitle = Strings.watchedTo(formatTime(r.positionMs)),
+                subtitle = if (r.isFinished) Strings.watched else Strings.watchedTo(formatTime(r.positionMs)),
             )
         }
     }

@@ -29,7 +29,7 @@ Press **Left** at the left edge of the screen to open the side bar. From top to 
 | --- | --- | --- |
 | House | **首页** | Videos to watch (see below) |
 | Bell | **最新视频** | The newest videos from all your favourite channels, newest first |
-| Clock | **继续观看** | Videos you started but didn't finish |
+| Clock | **继续观看** | The videos you've watched, newest first, with where you stopped |
 | Star | **收藏频道** | Your favourite channels |
 | Person | **浏览过的频道** | Every channel you've opened, most recent first |
 | Magnifier | **搜索** | Search for videos and channels |
@@ -75,7 +75,7 @@ While a video plays, press any button on the remote to show the controls:
 - The **person icon** at the bottom left offers **打开频道** (go to the channel) and **查看评论**
   (read comments). Press **Back** in the comments to return to the video.
 
-Where you stopped is saved as you watch, so the video shows up in 继续观看.
+Every video you play shows up in 继续观看 with where you stopped. Finished ones say 已看完 and play from the start.
 
 ## Settings
 

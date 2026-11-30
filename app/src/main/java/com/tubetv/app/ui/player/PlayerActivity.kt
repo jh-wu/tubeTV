@@ -195,6 +195,8 @@ class PlayerActivity : ComponentActivity() {
             .build()
     }
 
+    private var savedOnce = false
+
     private val listener = object : Player.Listener {
         override fun onTracksChanged(tracks: Tracks) {
             val exo = player ?: return
@@ -203,6 +205,11 @@ class PlayerActivity : ComponentActivity() {
 
         override fun onPlaybackStateChanged(state: Int) {
             if (state == Player.STATE_READY) {
+                // Into the history as soon as it starts, not only after the first 10 seconds.
+                if (!savedOnce) {
+                    savedOnce = true
+                    save()
+                }
                 reconnectAttempt = 0
                 hideReconnecting()
             }
@@ -591,7 +598,7 @@ class PlayerActivity : ComponentActivity() {
             durationMs = duration,
             updatedAt = System.currentTimeMillis(),
         )
-        lifecycleScope.launch { app.history.upsert(record) }
+        app.saveWatch(record)
     }
 
     private fun fail(e: Throwable) {
