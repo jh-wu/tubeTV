@@ -130,11 +130,11 @@ private fun VideoContent(
     ) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(32.dp), modifier = Modifier.padding(horizontal = 48.dp)) {
-                AsyncImage(
-                    model = d.thumbnailUrl,
-                    contentDescription = d.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.width(400.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)),
+                com.tubetv.app.ui.common.VideoThumbnail(
+                    d.url,
+                    d.thumbnailUrl,
+                    d.title,
+                    Modifier.width(400.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     Text(d.title, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)

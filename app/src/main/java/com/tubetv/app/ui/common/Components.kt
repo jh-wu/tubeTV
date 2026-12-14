@@ -39,6 +39,10 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.tubetv.app.data.model.ChannelSummary
 import com.tubetv.app.data.model.VideoSummary
 
@@ -70,12 +74,7 @@ fun VideoCard(
                 .onFocusChanged { if (it.isFocused) prefetch(video.url) },
         ) {
             Box(Modifier.fillMaxSize()) {
-                AsyncImage(
-                    model = video.thumbnailUrl,
-                    contentDescription = video.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                VideoThumbnail(video.url, video.thumbnailUrl, video.title, Modifier.fillMaxSize())
                 val badge = when {
                     video.isLive -> Strings.liveBadge
                     video.durationSec > 0 -> formatTime(video.durationSec * 1000)
@@ -251,3 +250,34 @@ val FavouriteColor = Color(0xFFFFC107)
 
 /** YouTube red, for the "新" mark on channels with new uploads. */
 val NewColor = Color(0xFFE53935)
+
+/**
+ * A video's picture. YouTube's own link sometimes doesn't load (an expired or missing link, or a
+ * dropped connection), so on failure this tries the standard picture addresses for the video.
+ */
+@Composable
+fun VideoThumbnail(videoUrl: String, thumbnailUrl: String?, title: String?, modifier: Modifier = Modifier) {
+    val candidates = remember(videoUrl, thumbnailUrl) { thumbnailCandidates(videoUrl, thumbnailUrl) }
+    var index by remember(candidates) { mutableIntStateOf(0) }
+    AsyncImage(
+        model = candidates.getOrNull(index),
+        contentDescription = title,
+        contentScale = ContentScale.Crop,
+        onError = { if (index < candidates.size) index++ },
+        modifier = modifier,
+    )
+}
+
+private val videoId = Regex("""(?:[?&]v=|youtu\.be/|/shorts/|/live/|/embed/)([A-Za-z0-9_-]{11})""")
+
+/** The addresses to try for a video's picture, best first. */
+fun thumbnailCandidates(videoUrl: String, thumbnailUrl: String?): List<String> {
+    val given = thumbnailUrl?.ifBlank { null }?.let { if (it.startsWith("//")) "https:$it" else it }
+    val id = videoId.find(videoUrl)?.groupValues?.get(1)
+    val standard = listOfNotNull(
+        id?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" },
+        id?.let { "https://i.ytimg.com/vi/$it/mqdefault.jpg" },
+    ).filter { it != given }
+    // YouTube's own link once more at the end, for when the first failure was the network.
+    return listOfNotNull(given) + standard + listOfNotNull(given.takeIf { standard.isNotEmpty() })
+}
