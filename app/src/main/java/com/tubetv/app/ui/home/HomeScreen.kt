@@ -34,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -137,7 +136,11 @@ fun HomeScreen(
                     label = tab.label,
                     icon = tab.icon,
                     selected = tab == selected,
-                    onClick = { vm.selectTab(tab) },
+                    onClick = {
+                        vm.selectTab(tab)
+                        // The bell also checks the favourite channels for new videos.
+                        if (tab == HomeTab.Latest) vm.refreshLatest()
+                    },
                     canFocus = railOpen,
                     modifier = if (tab == selected) Modifier.focusRequester(railFocus) else Modifier,
                 )
@@ -285,11 +288,8 @@ private fun Latest(vm: HomeViewModel, onOpenVideo: (String) -> Unit, onSearch: (
         header = {
             fullWidth {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = vm::refreshLatest) {
-                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Text(if (latest.loading) Strings.refreshing else Strings.refresh, modifier = Modifier.padding(start = 8.dp))
-                    }
                     val note = when {
+                        latest.loading -> Strings.refreshing
                         latest.failed.isNotEmpty() -> Strings.channelsFailed(latest.failed)
                         else -> Strings.latestFrom(favourites!!.size)
                     }

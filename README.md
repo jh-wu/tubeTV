@@ -54,7 +54,7 @@ up to the tabs.
 - To add a favourite, open the channel and press **收藏**.
 - To remove one, long-press it in 收藏频道.
 - A red **新** on a channel means it posted a video in the past week that's newer than your last visit.
-- 最新视频 shows 24 videos at a time; scroll down for more. Press **刷新** to check again.
+- 最新视频 shows 24 videos at a time; scroll down for more. Press the bell icon in the side bar to check again.
 
 In 浏览过的频道, long-press a channel to add it to your favourites or remove it from the list.
 **清除浏览记录** clears the whole list; your favourites stay.
