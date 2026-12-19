@@ -306,39 +306,42 @@ class HomeViewModel(
             return@coroutineScope
         }
         val watchedUrls = watched.map { it.videoUrl }.toSet()
-        val avoid = watchedUrls + shownForYou
         val picked = LinkedHashMap<String, VideoSummary>()
         var replaced = false
-        // All at once: these run on the main thread between requests, so they take turns safely.
-        watched.shuffled().take(SEEDS).map { seed ->
-            async {
-                val related = relatedCache[seed.videoUrl]
-                    ?: runCatching { source.related(seed.videoUrl) }.getOrNull()?.also { relatedCache[seed.videoUrl] = it }
-                    ?: return@async
-                val fresh = related.filter { it.url !in avoid && it.url !in picked }.shuffled().take(PER_SEED)
-                if (fresh.isEmpty()) return@async
-                fresh.forEach { picked[it.url] = it }
-                updateFeed(FeedTab.ForYou) {
-                    if (replaced) {
-                        it.copy(videos = it.videos + fresh)
-                    } else {
-                        it.copy(videos = fresh, personal = true, generation = it.generation + 1)
-                    }
+        // Adds videos to the list on screen; the first batch replaces the old list.
+        fun show(videos: List<VideoSummary>) {
+            val fresh = videos.filter { it.url !in picked && it.url !in watchedUrls }.take(RECOMMEND_MAX - picked.size)
+            if (fresh.isEmpty()) return
+            fresh.forEach { picked[it.url] = it }
+            updateFeed(FeedTab.ForYou) {
+                if (replaced) it.copy(videos = it.videos + fresh)
+                else it.copy(videos = fresh, personal = true, generation = it.generation + 1)
+            }
+            replaced = true
+        }
+        // A few watched videos at a time, all at once (these run on the main thread between requests,
+        // so they take turns safely), until the list is full enough or every watched video was asked.
+        val seeds = watched.shuffled().toMutableList()
+        while (picked.size < RECOMMEND_MIN && seeds.isNotEmpty()) {
+            val batch = seeds.take(SEEDS).also { seeds.removeAll(it) }
+            batch.map { seed ->
+                async {
+                    val related = relatedCache[seed.videoUrl]
+                        ?: runCatching { source.related(seed.videoUrl) }.getOrNull()?.also { relatedCache[seed.videoUrl] = it }
+                        ?: return@async
+                    show(related.filter { it.url !in shownForYou }.shuffled().take(PER_SEED))
                 }
-                replaced = true
-            }
-        }.awaitAll()
+            }.awaitAll()
+        }
+        // Still short (suggestions failed to load, or were all shown before): fill up with suggestions
+        // shown before, then YouTube's own lists, rather than leave a few lonely videos.
+        if (picked.size < RECOMMEND_MIN) show(relatedCache.values.flatten().distinctBy { it.url }.shuffled())
+        if (picked.size < RECOMMEND_MIN) {
+            runCatching { kioskMix() }.getOrNull()?.let(::show)
+        }
         if (picked.isEmpty()) {
-            // Everything suggested was shown already: start over rather than show nothing.
-            shownForYou.clear()
-            val again = relatedCache.values.flatten().distinctBy { it.url }.filter { it.url !in watchedUrls }
-            if (again.isEmpty()) {
-                showKioskMix()
-                return@coroutineScope
-            }
-            val mix = again.shuffled().take(RECOMMEND_MAX)
-            mix.forEach { picked[it.url] = it }
-            updateFeed(FeedTab.ForYou) { it.copy(videos = mix, personal = true, generation = it.generation + 1) }
+            showKioskMix()
+            return@coroutineScope
         }
         rememberShown(picked.keys)
         updateFeed(FeedTab.ForYou) { it.copy(loading = false, loaded = true, error = null) }
@@ -350,7 +353,15 @@ class HomeViewModel(
     }
 
     /** YouTube's lists mixed together, for a viewer with no history yet. */
-    private suspend fun showKioskMix() = coroutineScope {
+    private suspend fun showKioskMix() {
+        val mixed = kioskMix()
+        updateFeed(FeedTab.ForYou) {
+            FeedState(mixed.take(RECOMMEND_MAX), loaded = true, personal = false, generation = it.generation + 1)
+        }
+    }
+
+    /** YouTube's public lists, shuffled and mixed together. */
+    private suspend fun kioskMix(): List<VideoSummary> = coroutineScope {
         val kiosks = FeedTab.entries.filter { it.kioskId != null }
             .map { tab -> async { tab to runCatching { source.kiosk(tab.kioskId!!) } } }
             .awaitAll()
@@ -360,9 +371,7 @@ class HomeViewModel(
         }
         val mixed = interleave(kiosks.mapNotNull { it.second.getOrNull()?.shuffled() })
         if (mixed.isEmpty()) kiosks.firstNotNullOfOrNull { it.second.exceptionOrNull() }?.let { throw it }
-        updateFeed(FeedTab.ForYou) {
-            FeedState(mixed.take(RECOMMEND_MAX), loaded = true, personal = false, generation = it.generation + 1)
-        }
+        mixed
     }
 
     fun removeFavourite(url: String) = viewModelScope.launch { library.removeFavourite(url) }
@@ -386,6 +395,8 @@ class HomeViewModel(
         private const val PER_SEED = 10
         private const val SHOWN_MAX = 400
         private const val RECOMMEND_MAX = 40
+        /** 为你推荐 keeps asking, then fills up, until it has at least this many. */
+        private const val RECOMMEND_MIN = 24
         /** A saved list younger than this is shown without asking YouTube again. */
         private const val FEED_FRESH_MS = 30 * 60_000L
         private const val NEW_WINDOW_MS = 7 * 24 * 3_600_000L
